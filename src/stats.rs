@@ -46,7 +46,7 @@ mod tests {
     use crate::errors::JobError;
 
     #[test]
-    fn stats_functions_match_hand_built_reports() {
+    fn stats_for_built_reports() {
         let reports = vec![
             JobReport::new_for_test(1, 1, Ok(20), 10),
             JobReport::new_for_test(2, 3, Ok(40), 25),
@@ -65,13 +65,12 @@ mod tests {
 
         match slowest_job(&reports) {
             Some(slowest) => assert_eq!(slowest.id(), 4),
-            None => panic!("expected Some(slowest) for non-empty reports"),
+            None => panic!("expected Some(slowes) for non-empty reports."),
         }
 
-        // Successful elapsed times: (10 + 25 + 40) / 3 = 25.0 ms
-        let tolerance = 1e-9;
+        let tolerence = 1e-9;
         match avg_success_elapsed_ms(&reports) {
-            Some(avg) => assert!((avg - 25.0).abs() < tolerance, "expected ~25.0, got {avg}"),
+            Some(avg) => assert!((avg - 25.0).abs() < tolerence, "expected ~25.0, got (avg)"),
             None => panic!("expected Some(avg) when successful reports exist"),
         }
     }
