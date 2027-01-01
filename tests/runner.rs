@@ -1,9 +1,11 @@
+use std::assert_matches;
+
 use async_job_runner::errors::JobError;
 use async_job_runner::job::Job;
 use async_job_runner::runner::{Config, run_all};
 
 #[tokio::test]
-async fn concurrency_limit_caps_peak_and_scales_up() {
+async fn concurrency_limit_on_peak() {
     let jobs_limited: Vec<Job> = (1..=6)
         .map(|id| Job::new(id, 20, 0, u64::from(id)))
         .collect();
@@ -18,7 +20,7 @@ async fn concurrency_limit_caps_peak_and_scales_up() {
     assert!(peak_limited <= 2, "peak exceeded limit: {peak_limited}");
     assert!(
         peak_limited >= 2,
-        "expected peak to reach 2, got {peak_limited}"
+        "peak expected to reach 2, got {peak_limited}"
     );
 
     let jobs_wide: Vec<Job> = (1..=6)
@@ -34,12 +36,12 @@ async fn concurrency_limit_caps_peak_and_scales_up() {
     assert_eq!(reports_wide.len(), 6);
     assert!(
         peak_wide > peak_limited,
-        "expected peak_wide ({peak_wide}) > peak_limited ({peak_limited})"
+        "expected ({peak_wide}) > ({peak_limited})"
     );
 }
 
 #[tokio::test]
-async fn retries_succeed_when_budget_matches_and_fail_when_short() {
+async fn retries_success_on_budget_matches() {
     let cfg_enough = Config {
         max_concurrent: 1,
         attempt_timeout_ms: 200,
@@ -58,8 +60,9 @@ async fn retries_succeed_when_budget_matches_and_fail_when_short() {
     let (reports_err, _) = run_all(vec![Job::new(1, 5, 2, 21)], &cfg_short).await;
     assert_eq!(reports_err.len(), 1);
     assert_eq!(reports_err[0].attempts(), 2);
-    assert!(
-        matches!(reports_err[0].result(), Err(JobError::Transient(_))),
+    assert_matches!(
+        reports_err[0].result(),
+        Err(JobError::Transient(_)),
         "expected Err(Transient(_)), got {:?}",
         reports_err[0].result()
     );
